@@ -37,6 +37,9 @@ class MapViewModel(
     private val _pendingNavigateToMap = MutableStateFlow(false)
     val pendingNavigateToMap: StateFlow<Boolean> = _pendingNavigateToMap.asStateFlow()
 
+    private val _pendingNavigateToScreen = MutableStateFlow<String?>(null)
+    val pendingNavigateToScreen: StateFlow<String?> = _pendingNavigateToScreen.asStateFlow()
+
     fun setPendingZoomTarget(target: LatLng) { _pendingZoomTarget.value = target }
     fun clearPendingZoomTarget() { _pendingZoomTarget.value = null }
 
@@ -50,6 +53,9 @@ class MapViewModel(
 
     fun requestNavigateToMap() { _pendingNavigateToMap.value = true }
     fun clearNavigateToMap() { _pendingNavigateToMap.value = false }
+
+    fun requestNavigateToScreen(route: String) { _pendingNavigateToScreen.value = route }
+    fun clearNavigateToScreen() { _pendingNavigateToScreen.value = null }
 
     val climbedPeaks = repository.climbedPeaks
     val photoPeaks = repository.photoPeaks

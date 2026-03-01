@@ -115,6 +115,7 @@ actual fun BaiyueApp() {
 
         val climbed by mapViewModel.climbedPeaks.collectAsState()
         val pendingNavigateToMap by mapViewModel.pendingNavigateToMap.collectAsState()
+        val pendingNavigateToScreen by mapViewModel.pendingNavigateToScreen.collectAsState()
         var infoDialogMountain by remember { mutableStateOf<Mountain?>(null) }
         var trackDialogHike by remember { mutableStateOf<HikeDescription?>(null) }
 
@@ -134,6 +135,18 @@ actual fun BaiyueApp() {
             if (pendingNavigateToMap) {
                 mapViewModel.clearNavigateToMap()
                 navController.navigate(Screen.Map.route) {
+                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+
+        LaunchedEffect(pendingNavigateToScreen) {
+            val screen = pendingNavigateToScreen
+            if (screen != null) {
+                mapViewModel.clearNavigateToScreen()
+                navController.navigate(screen) {
                     popUpTo(navController.graph.startDestinationId) { saveState = true }
                     launchSingleTop = true
                     restoreState = true

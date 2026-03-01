@@ -101,25 +101,72 @@ fun DetailContent(
                     }
                     Spacer(Modifier.height(8.dp))
                     var showUnclimbDialog by remember { mutableStateOf(false) }
+                    var showAddDateDialog by remember { mutableStateOf(false) }
+                    var showDatePickerAfterClimb by remember { mutableStateOf(false) }
                     if (showUnclimbDialog) {
                         AlertDialog(
                             onDismissRequest = { showUnclimbDialog = false },
-                            title = { Text("Mark as not climbed?") },
-                            text = { Text("Do you also want to delete the ${climbDates.size} recorded climb date(s)?") },
+                            title = { Text(if (climbDates.size == 1) "Delete climb date?" else "Delete climb dates?") },
+                            text = {
+                                val msg = if (climbDates.size == 1)
+                                    "Do you also want to delete the recorded climb date?"
+                                else
+                                    "Do you also want to delete the ${climbDates.size} recorded climb dates?"
+                                Text(msg)
+                            },
                             confirmButton = {
                                 TextButton(onClick = {
                                     showUnclimbDialog = false
+                                    // deleteClimbDate auto-unmarks when the last date is removed —
+                                    // no need to call onToggleClimbed() separately
                                     climbDates.forEach { onDeleteClimbDate(it.id) }
-                                    onToggleClimbed()
-                                }) { Text("Delete dates") }
+                                }) { Text(if (climbDates.size == 1) "Delete date" else "Delete dates") }
                             },
                             dismissButton = {
                                 TextButton(onClick = {
                                     showUnclimbDialog = false
                                     onToggleClimbed()
-                                }) { Text("Keep dates") }
+                                }) { Text(if (climbDates.size == 1) "Keep date" else "Keep dates") }
                             }
                         )
+                    }
+                    if (showAddDateDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showAddDateDialog = false },
+                            title = { Text("Record climb date?") },
+                            text = { Text("Do you want to add a date for this climb?") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showAddDateDialog = false
+                                    showDatePickerAfterClimb = true
+                                }) { Text("Add date") }
+                            },
+                            dismissButton = {
+                                // Mountain already toggled to climbed — just close
+                                TextButton(onClick = { showAddDateDialog = false }) { Text("Skip") }
+                            }
+                        )
+                    }
+                    if (showDatePickerAfterClimb) {
+                        val todayMillis = System.currentTimeMillis() / 86400000L * 86400000L
+                        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = todayMillis)
+                        DatePickerDialog(
+                            // Mountain already toggled to climbed — just close
+                            onDismissRequest = { showDatePickerAfterClimb = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    datePickerState.selectedDateMillis?.let { millis ->
+                                        onAddClimbDate(formatEpochMillisToDate(millis))
+                                    }
+                                    showDatePickerAfterClimb = false
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showDatePickerAfterClimb = false }) { Text("Skip") }
+                            }
+                        ) {
+                            DatePicker(state = datePickerState)
+                        }
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,11 +177,15 @@ fun DetailContent(
                             onClick = {
                                 if (isClimbed && climbDates.isNotEmpty()) {
                                     showUnclimbDialog = true
+                                } else if (!isClimbed && climbDates.isEmpty()) {
+                                    // Toggle immediately so the UI updates before the dialog appears
+                                    onToggleClimbed()
+                                    showAddDateDialog = true
                                 } else {
                                     onToggleClimbed()
                                 }
                             },
-                            label = { Text("Climbed") },
+                            label = { Text(if (isClimbed) "Climbed" else "Not Climbed") },
                             leadingIcon = if (isClimbed) {
                                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                             } else null

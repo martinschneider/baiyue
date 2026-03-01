@@ -142,19 +142,28 @@ class DetailActivity : ComponentActivity() {
                                 icon = { Icon(Icons.AutoMirrored.Filled.List, "List") },
                                 label = { Text("List") },
                                 selected = false,
-                                onClick = { finish() }
+                                onClick = {
+                                    mapViewModel.requestNavigateToScreen("list")
+                                    finish()
+                                }
                             )
                             NavigationBarItem(
                                 icon = { Icon(Icons.Default.BarChart, "Stats") },
                                 label = { Text("Stats") },
                                 selected = false,
-                                onClick = { finish() }
+                                onClick = {
+                                    mapViewModel.requestNavigateToScreen("stats")
+                                    finish()
+                                }
                             )
                             NavigationBarItem(
                                 icon = { Icon(Icons.Default.Settings, "Settings") },
                                 label = { Text("Settings") },
                                 selected = false,
-                                onClick = { finish() }
+                                onClick = {
+                                    mapViewModel.requestNavigateToScreen("settings")
+                                    finish()
+                                }
                             )
                         }
                     }
