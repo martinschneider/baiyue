@@ -24,6 +24,8 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.infowindow.BasicInfoWindow
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
 @Composable
 internal fun OsmMapContent(
@@ -37,15 +39,19 @@ internal fun OsmMapContent(
     tracks: List<HikeDescription> = emptyList(),
     showTracks: Boolean = false,
     onTrackClick: (HikeDescription) -> Unit = {},
+    showMyLocation: Boolean = false,
+    onRequestLocationPermission: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val mapViewRef = remember { mutableStateOf<MapView?>(null) }
     val pendingZoomTarget by viewModel.pendingZoomTarget.collectAsState()
     val pendingBoundsZoom by viewModel.pendingBoundsZoom.collectAsState()
+    val locationOverlayRef = remember { mutableStateOf<MyLocationNewOverlay?>(null) }
 
     DisposableEffect(Unit) {
         Configuration.getInstance().userAgentValue = context.packageName
         onDispose {
+            locationOverlayRef.value?.disableMyLocation()
             mapViewRef.value?.onDetach()
         }
     }
@@ -66,6 +72,11 @@ internal fun OsmMapContent(
                     )
                     controller.setZoom(prefs.mapZoom)
                     mapViewRef.value = this
+                    val locationOverlay = MyLocationNewOverlay(GpsMyLocationProvider(ctx), this)
+                    locationOverlay.setPersonIcon(createLocationDotBitmap(ctx))
+                    locationOverlay.setPersonAnchor(.5f, .5f)
+                    overlays.add(0, locationOverlay)
+                    locationOverlayRef.value = locationOverlay
                     addMapListener(object : MapListener {
                         override fun onScroll(event: ScrollEvent?): Boolean {
                             val center = mapCenter
@@ -85,6 +96,11 @@ internal fun OsmMapContent(
                 }
             },
             update = { mapView ->
+                if (showMyLocation) {
+                    locationOverlayRef.value?.enableMyLocation()
+                } else {
+                    locationOverlayRef.value?.disableMyLocation()
+                }
                 // Handle pending zoom target from list navigation
                 pendingZoomTarget?.let { target ->
                     viewModel.clearPendingZoomTarget()
@@ -176,11 +192,22 @@ internal fun OsmMapContent(
             }
         )
 
+        val onLocationClick: () -> Unit = if (showMyLocation) {
+            {
+                locationOverlayRef.value?.myLocation?.let { loc ->
+                    mapViewRef.value?.controller?.animateTo(loc, 15.0, 1500L)
+                }
+            }
+        } else {
+            onRequestLocationPermission
+        }
+
         MapOverlay(
             viewModel = viewModel,
             showBaiyue = showBaiyue,
             showXiaobaiyue = showXiaobaiyue,
             showTracks = showTracks,
+            onLocationButtonClick = onLocationClick,
         )
     }
 }
@@ -331,6 +358,25 @@ private fun smoothTrackPoints(track: List<List<Double>>): List<GeoPoint> {
     // Add the last point
     result.add(GeoPoint(track.last()[0], track.last()[1]))
     return result
+}
+
+private fun createLocationDotBitmap(context: android.content.Context): Bitmap {
+    val density = context.resources.displayMetrics.density
+    val size = (20 * density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val cx = size / 2f
+    // White border
+    canvas.drawCircle(cx, cx, cx, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        style = Paint.Style.FILL
+    })
+    // Blue fill
+    canvas.drawCircle(cx, cx, cx - 3 * density, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#4285F4")
+        style = Paint.Style.FILL
+    })
+    return bitmap
 }
 
 private fun createMarkerDrawable(

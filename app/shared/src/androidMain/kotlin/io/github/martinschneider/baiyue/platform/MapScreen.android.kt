@@ -10,6 +10,14 @@ import androidx.compose.ui.unit.dp
 import io.github.martinschneider.baiyue.data.model.HikeDescription
 import io.github.martinschneider.baiyue.ui.screen.map.MapViewModel
 import io.github.martinschneider.baiyue.ui.theme.*
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import org.koin.compose.koinInject
 
 @Composable
@@ -18,6 +26,15 @@ fun MapScreenContent(
     onMarkerClick: (Long) -> Unit,
     onTrackClick: (HikeDescription) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    var locationGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted -> locationGranted = isGranted }
     val showBaiyue by viewModel.showBaiyue.collectAsState()
     val showXiaobaiyue by viewModel.showXiaobaiyue.collectAsState()
     val showTracks by viewModel.showTracks.collectAsState()
@@ -39,6 +56,10 @@ fun MapScreenContent(
         tracks = tracks,
         showTracks = showTracks,
         onTrackClick = onTrackClick,
+        showMyLocation = locationGranted,
+        onRequestLocationPermission = {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        },
     )
 }
 
@@ -48,6 +69,7 @@ internal fun MapOverlay(
     showBaiyue: Boolean,
     showXiaobaiyue: Boolean,
     showTracks: Boolean,
+    onLocationButtonClick: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -86,6 +108,15 @@ internal fun MapOverlay(
                     selectedLabelColor = Color.White
                 )
             )
+        }
+        SmallFloatingActionButton(
+            onClick = onLocationButtonClick,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 8.dp),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Icon(Icons.Default.MyLocation, contentDescription = "My location")
         }
     }
 }
