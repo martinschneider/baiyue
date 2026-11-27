@@ -146,7 +146,10 @@ $(document).ready(function() {
   });
   MAP_LAYERS.forEach((layer, index) => layers[index] = L.tileLayer(layer["url"], {
     maxZoom: MAX_ZOOM,
-    attribution: layer["attribution"]
+    attribution: layer["attribution"],
+    // The page sets <meta name="referrer" content="no-referrer">, but OSM's tile
+    // usage policy requires a Referer and blocks tile requests without one (403).
+    referrerPolicy: "strict-origin-when-cross-origin"
   }));
   layers[$("#layer-selector").val() || 0].addTo(map);
   map.attributionControl.setPrefix("");
